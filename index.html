@@ -459,6 +459,11 @@ function renderDash(){
     const areaSeries = topC.map(c=>({name:c, color:COUNTRY_COLOR[c]||"#999", vals: pDates.map(d=>(countryByDate[d][c]||0))}));
     if(etcC.length) areaSeries.push({name:"기타", color:ETC_COUNTRY_COLOR, vals: pDates.map(d=>etcC.reduce((s,c)=>s+(countryByDate[d][c]||0),0))});
     const periodLabel = INV_TREND_PERIOD==="all"?"전체 기간":`최근 ${INV_TREND_PERIOD}일`;
+    // 총재고 추이 세로축: 200톤부터 시작(재고가 200톤 미만으로 내려가면 50톤 단위로 더 낮춤), 위는 최대 보관량 이상으로 50톤 단위 확장
+    const _tv = totalVals.map(v=>v/1000).filter(v=>isFinite(v));
+    const _lo = _tv.length?Math.min(..._tv):200, _hi = _tv.length?Math.max(..._tv):WH_MAX_TON;
+    const invYMin = Math.min(200, Math.floor(_lo/50)*50);
+    const invYMax = invYMin + 200*Math.ceil((Math.max(WH_MAX_TON,_hi)-invYMin)/200);
 
     h+=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 4px">
       <label style="font-size:.85rem;color:var(--ink-soft)">조회 기간</label>
@@ -470,7 +475,7 @@ function renderDash(){
     </div>`;
     h+=`<div style="display:grid;gap:16px;margin-top:10px">
       <div class="panel"><h3>전체 재고량 추이 (톤) <small style="font-weight:400;color:var(--ink-soft)">${periodLabel} · ${SEL} 기준</small></h3>`
-      + svgChart(thinLabels(pLabels),[],[{vals:totalVals,color:"#2E6DA4",name:"총재고"}],false,1000,1,selIdx>=0?selIdx:null,"톤","",pLabels,250,450,{value:WH_MAX_TON,label:`최대 보관량 ${WH_MAX_TON}톤`,color:"#a94436"})
+      + svgChart(thinLabels(pLabels),[],[{vals:totalVals,color:"#2E6DA4",name:"총재고"}],false,1000,1,selIdx>=0?selIdx:null,"톤","",pLabels,invYMin,invYMax,{value:WH_MAX_TON,label:`최대 보관량 ${WH_MAX_TON}톤`,color:"#a94436"})
       + `</div>
       <div class="panel"><h3>원산지별 재고 비중 추이 (톤)</h3>`
       + legend(areaSeries.map(s=>({n:s.name,c:s.color})))
