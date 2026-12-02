@@ -903,6 +903,37 @@ function renderTrend(){
     });
   }};
 }
+function dripDetail(){
+  // ---- 드립백 내포장 생산량 상세 (일 · 주간 · 월간 MTD · 연간 YTD 카드) - 3. 생산추이(드립백내포장) 탭 최상단 ----
+  const m0=monthOf(SEL)+"-01", y0=SEL.slice(0,4)+"-01-01", ws=weekStart(SEL);
+  const prevD=addDays(SEL,-1), pws=addDays(ws,-7), pwSame=addDays(SEL,-7);
+  const pm=new Date(dObj(m0)); pm.setMonth(pm.getMonth()-1);
+  const pmStart=dStr(pm), pmSame=pmStart.slice(0,8)+SEL.slice(8);
+  const firstD=DATA.dripProd.reduce((mn,r)=>r[0]<mn?r[0]:mn,"9999-12-31");
+  let tDay=0,tWeek=0,tMtd=0,tYtd=0,tPrevDay=0,tPrevWeek=0,tPMtd=0;
+  for(const [d,name,cat,qty] of DATA.dripProd){
+    if(d<=SEL){
+      if(d===SEL)tDay+=qty; if(d>=ws)tWeek+=qty; if(d>=m0)tMtd+=qty; if(d>=y0)tYtd+=qty;
+    }
+    if(d===prevD)tPrevDay+=qty;
+    if(d>=pws&&d<=pwSame)tPrevWeek+=qty;
+    if(d>=pmStart&&d<=pmSame)tPMtd+=qty;
+  }
+  const cmp=(label,cur,prev,hasPrev)=>{
+    if(!hasPrev) return label+" −";
+    const diff=cur-prev,c=cls(diff);
+    let s=`${label} <span class="${c}">${sign(diff)}개`;
+    if(prev>0) s+=` (${pct(cur/prev-1)})`;
+    return s+`</span>`;
+  };
+  const h=`<section class="blk"><h2>드립백 내포장 생산량 상세 <small>제품별 · ${SEL} 기준 · 단위: 개</small></h2>
+    <div class="cards c4" style="margin-bottom:18px">`
+    + card("일", fmtInt(tDay),"개", cmp("전일대비",tDay,tPrevDay,prevD>=firstD))
+    + card("주간", fmtInt(tWeek),"개", cmp("전주 동요일대비",tWeek,tPrevWeek,pws>=firstD&&tPrevWeek>0))
+    + card("월간 MTD", fmtInt(tMtd),"개", cmp("전월 동일자대비",tMtd,tPMtd,tPMtd>0))
+    + card("연간 YTD", fmtInt(tYtd),"개")+`</div></section>`;
+  return {html:h, after:()=>{}};
+}
 function renderTrendDrip(){
   // 데이터 인덱스 (전체 - ④⑤ 일별 조회 및 제품 목록용, 기준일자 무관)
   const names={};
@@ -959,7 +990,8 @@ function renderTrendDrip(){
   const C={all:"#8a5a33", b:"#5c7a4e", s:"#3d6b8f", p:"#a94436"};
   const selStyle='font:inherit;font-size:.9rem;padding:7px 10px;border:1px solid var(--line);border-radius:5px;background:#fff;max-width:100%';
 
-  let h=`<section class="blk"><h2>드립백 제품별 생산 추이 <small>단위: 천개</small></h2>`;
+  const dd=dripDetail();
+  let h=dd.html+`<section class="blk"><h2>드립백 제품별 생산 추이 <small>단위: 천개</small></h2>`;
   h+=`<div style="display:grid;gap:16px">
     <div class="panel"><h3>① 전체 추이 · 2026년 월별 <small style="font-weight:400;color:var(--ink-soft)">(${SEL} 기준일자까지)</small></h3>`
     + legend([{n:"합계",c:C.all},{n:"일반",c:C.b},{n:"코스트코전용",c:C.s}])
